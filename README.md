@@ -29,7 +29,6 @@ An Excel analysis of 777 purchase orders across five suppliers. It asks whether 
 |`data/raw/procurement\_kpi\_raw.csv`|Original dataset, unchanged|
 |`data/cleaned/procurement\_kpi\_cleaned.csv`|Cleaned dataset with calculated columns and quality flags|
 |`data/data\_dictionary.md`|Meaning of every column|
-|`scripts/analysis.py`|Repeats the cleaning and KPI calculations in Python and draws the dashboard image|
 
 ## Excel formulas shown
 
