@@ -1,0 +1,6 @@
+days_late_band,orders,avg_review,low_review_share
+On time,88573,4.29,0.093
+1-3 days,1860,3.288,0.322
+4-7 days,1794,2.105,0.676
+8-14 days,1476,1.672,0.801
+15+ days,1379,1.722,0.784

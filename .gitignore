@@ -1,0 +1,15 @@
+# Raw Kaggle data (download separately; see data/README.md)
+data/raw/*
+!data/raw/.gitkeep
+
+# Python / Node
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Office lock files and OS clutter
+~$*
+.~lock.*
+.DS_Store
+Thumbs.db
