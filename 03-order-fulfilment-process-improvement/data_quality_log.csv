@@ -1,0 +1,6 @@
+step,orders_remaining
+All orders in source,99441
+Order status = delivered,96478
+All five timestamps present,96455
+Timestamps in a valid sequence,95082
+Has at least one order item,95082
