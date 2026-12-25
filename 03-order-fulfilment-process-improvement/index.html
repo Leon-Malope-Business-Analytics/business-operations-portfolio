@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Fulfilment Dashboard | Olist</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --surface: #ffffff; --page: #f4f6f9; --ink: #191919; --ink2: #5f6b77; --grid: #e6e9ee;
+    --navy: #1f3b57; --blue: #257de0; --orange: #f47230; --b1: #84b9f3; --b3: #0f4a96; --border: #dde3ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", Arial, sans-serif; background: var(--page); color: var(--ink); }
+  header { background: var(--navy); color: #fff; padding: 22px 32px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0; color: #c9d6e3; font-size: 13.5px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 24px 40px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .label { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--ink2); text-transform: uppercase; }
+  .tile .value { font-size: 28px; font-weight: 700; margin-top: 6px; color: var(--navy); }
+  .tile .value.bad { color: #c4501a; }
+  .tile .note { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px 12px; }
+  .card h2 { font-size: 15px; margin: 0 0 2px; }
+  .card .sub { font-size: 12.5px; color: var(--ink2); margin: 0 0 10px; }
+  .span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
+  .span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; } .span-8 { grid-column: span 8; }
+  @media (max-width: 900px) { .span-7, .span-5, .span-6, .span-4, .span-8 { grid-column: span 12; } }
+  .chart { position: relative; height: 260px; }
+  .chart.tall { height: 330px; }
+  .findings { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.55; }
+  .findings li { margin-bottom: 6px; }
+  .findings b { color: var(--navy); }
+  details { margin-top: 8px; font-size: 12.5px; }
+  summary { cursor: pointer; color: var(--blue); }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 12.5px; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink2); font-weight: 600; }
+  footer { font-size: 12px; color: var(--ink2); margin-top: 22px; line-height: 1.6; }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Order Fulfilment Dashboard</h1>
+  <p id="scope"></p>
+</header>
+<main>
+  <section class="tiles" id="tiles"></section>
+  <section class="grid">
+    <div class="card span-7">
+      <h2>Where the time goes</h2>
+      <p class="sub">Average days per stage, on-time vs late orders</p>
+      <div class="chart"><canvas id="stages"></canvas></div>
+      <details><summary>Show table</summary><table id="t-stages"></table></details>
+    </div>
+    <div class="card span-5">
+      <h2>Key findings</h2>
+      <p class="sub">What the data shows (association, not proof of cause)</p>
+      <ul class="findings" id="findings"></ul>
+    </div>
+    <div class="card span-8">
+      <h2>Late deliveries by purchase month</h2>
+      <p class="sub">Share of orders delivered after the promised date (Jan 2017 – Aug 2018)</p>
+      <div class="chart"><canvas id="monthly"></canvas></div>
+      <div class="chart" style="height:130px"><canvas id="volume"></canvas></div>
+      <details><summary>Show table</summary><table id="t-monthly"></table></details>
+    </div>
+    <div class="card span-4">
+      <h2>Seller dispatch deadline</h2>
+      <p class="sub">Late-delivery rate by whether the seller shipped on time</p>
+      <div class="chart"><canvas id="seller"></canvas></div>
+      <details><summary>Show table</summary><table id="t-seller"></table></details>
+    </div>
+    <div class="card span-6">
+      <h2>Lateness and reviews</h2>
+      <p class="sub">Average review score (1–5) by how late the order arrived</p>
+      <div class="chart"><canvas id="reviews"></canvas></div>
+      <details><summary>Show table</summary><table id="t-reviews"></table></details>
+    </div>
+    <div class="card span-6">
+      <h2>Late rate by customer state</h2>
+      <p class="sub">States with 1,000+ orders; orange = above the overall rate</p>
+      <div class="chart tall"><canvas id="states"></canvas></div>
+      <details><summary>Show all 27 states</summary><table id="t-states"></table></details>
+    </div>
+    <div class="card span-6">
+      <h2>Same-state vs interstate</h2>
+      <p class="sub">Average carrier transit days and late rate by route</p>
+      <div class="chart" style="height:200px"><canvas id="route"></canvas></div>
+      <details><summary>Show table</summary><table id="t-route"></table></details>
+    </div>
+    <div class="card span-6">
+      <h2>Payment approval time</h2>
+      <p class="sub">Average hours from purchase to payment approval</p>
+      <div class="chart" style="height:200px"><canvas id="payment"></canvas></div>
+      <details><summary>Show table</summary><table id="t-payment"></table></details>
+    </div>
+  </section>
+  <footer>
+    Data: Olist, <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce">Brazilian E-Commerce Public Dataset</a>
+    (Kaggle, CC BY-NC-SA 4.0). Delivered orders with complete, in-sequence timestamps.
+    "Late" = delivered after the estimated delivery date shown at purchase. Independent portfolio analysis.
+  </footer>
+</main>
+<script>
+const D = {"kpi": {"orders": 95082, "date_from": "2016-09-15", "date_to": "2018-08-29", "late_orders": 6509, "late_rate": 0.068457, "on_time_rate": 0.9315, "avg_lead_time_days": 12.62, "median_lead_time_days": 10.27, "avg_promised_days": 24.38, "avg_approval_hours": 9.65, "avg_handling_days": 2.85, "avg_transit_days": 9.36, "transit_share_of_lead_time": 0.7421, "seller_missed_deadline_rate": 0.0914, "avg_review": 4.15, "avg_review_on_time": 4.29, "avg_review_late": 2.27, "low_review_share_on_time": 0.0926, "low_review_share_late": 0.6248, "avg_days_late_when_late": 10.62, "late_rate_seller_on_time": 0.0543, "late_rate_seller_missed": 0.2088, "late_orders_with_missed_deadline_share": 0.2787, "sellers": 2949, "top10pct_sellers_share_of_missed": 0.7683}, "stages": [{"group": "Late", "orders": 6509.0, "approval_days": 0.5, "seller_handling_days": 5.57, "carrier_transit_days": 27.88, "total_lead_time_days": 33.95, "promised_days": 23.29}, {"group": "On time", "orders": 88573.0, "approval_days": 0.39, "seller_handling_days": 2.65, "carrier_transit_days": 8.0, "total_lead_time_days": 11.05, "promised_days": 24.46}, {"group": "All orders", "orders": 95082.0, "approval_days": 0.4, "seller_handling_days": 2.85, "carrier_transit_days": 9.36, "total_lead_time_days": 12.62, "promised_days": 24.38}], "monthly": [{"purchase_month": "2017-01", "orders": 747, "late_rate": 0.0295, "avg_lead_time": 12.6343, "avg_handling": 2.9155, "avg_transit": 9.2222}, {"purchase_month": "2017-02", "orders": 1638, "late_rate": 0.0299, "avg_lead_time": 13.1838, "avg_handling": 3.2273, "avg_transit": 9.5702}, {"purchase_month": "2017-03", "orders": 2545, "late_rate": 0.0456, "avg_lead_time": 12.954, "avg_handling": 2.8632, "avg_transit": 9.838}, {"purchase_month": "2017-04", "orders": 2279, "late_rate": 0.0658, "avg_lead_time": 14.9452, "avg_handling": 3.1807, "avg_transit": 11.2357}, {"purchase_month": "2017-05", "orders": 3530, "late_rate": 0.03, "avg_lead_time": 11.3297, "avg_handling": 2.581, "avg_transit": 8.3487}, {"purchase_month": "2017-06", "orders": 3130, "late_rate": 0.03, "avg_lead_time": 11.9885, "avg_handling": 2.7433, "avg_transit": 8.8571}, {"purchase_month": "2017-07", "orders": 3841, "late_rate": 0.0281, "avg_lead_time": 11.6155, "avg_handling": 2.7152, "avg_transit": 8.5133}, {"purchase_month": "2017-08", "orders": 4190, "late_rate": 0.0291, "avg_lead_time": 11.1517, "avg_handling": 2.6997, "avg_transit": 8.0677}, {"purchase_month": "2017-09", "orders": 4136, "late_rate": 0.0435, "avg_lead_time": 11.8413, "avg_handling": 2.7779, "avg_transit": 8.6475}, {"purchase_month": "2017-10", "orders": 4478, "late_rate": 0.0418, "avg_lead_time": 11.8567, "avg_handling": 3.056, "avg_transit": 8.407}, {"purchase_month": "2017-11", "orders": 7287, "late_rate": 0.1241, "avg_lead_time": 15.1604, "avg_handling": 3.6163, "avg_transit": 11.0935}, {"purchase_month": "2017-12", "orders": 5508, "late_rate": 0.0743, "avg_lead_time": 15.3884, "avg_handling": 3.2731, "avg_transit": 11.666}, {"purchase_month": "2018-01", "orders": 7045, "late_rate": 0.0571, "avg_lead_time": 14.0797, "avg_handling": 3.1856, "avg_transit": 10.4768}, {"purchase_month": "2018-02", "orders": 6543, "late_rate": 0.1415, "avg_lead_time": 16.9548, "avg_handling": 3.1662, "avg_transit": 13.3889}, {"purchase_month": "2018-03", "orders": 7001, "late_rate": 0.1897, "avg_lead_time": 16.3041, "avg_handling": 2.979, "avg_transit": 12.97}, {"purchase_month": "2018-04", "orders": 6409, "late_rate": 0.047, "avg_lead_time": 11.631, "avg_handling": 2.3863, "avg_transit": 8.7548}, {"purchase_month": "2018-05", "orders": 6681, "late_rate": 0.0657, "avg_lead_time": 11.437, "avg_handling": 2.335, "avg_transit": 8.7279}, {"purchase_month": "2018-06", "orders": 5973, "late_rate": 0.0117, "avg_lead_time": 9.2589, "avg_handling": 2.2464, "avg_transit": 6.6724}, {"purchase_month": "2018-07", "orders": 5593, "late_rate": 0.0361, "avg_lead_time": 9.1674, "avg_handling": 2.6091, "avg_transit": 6.1407}, {"purchase_month": "2018-08", "orders": 6265, "late_rate": 0.0624, "avg_lead_time": 7.7445, "avg_handling": 2.2031, "avg_transit": 5.1995}], "reviews": [{"days_late_band": "On time", "orders": 88573, "avg_review": 4.29, "low_review_share": 0.093}, {"days_late_band": "1-3 days", "orders": 1860, "avg_review": 3.288, "low_review_share": 0.322}, {"days_late_band": "4-7 days", "orders": 1794, "avg_review": 2.105, "low_review_share": 0.676}, {"days_late_band": "8-14 days", "orders": 1476, "avg_review": 1.672, "low_review_share": 0.801}, {"days_late_band": "15+ days", "orders": 1379, "avg_review": 1.722, "low_review_share": 0.784}], "seller": [{"seller_dispatch": "Missed deadline", "orders": 8688, "late_rate": 0.2088, "avg_review": 3.7015}, {"seller_dispatch": "On time", "orders": 86394, "late_rate": 0.0543, "avg_review": 4.199}], "states": [{"customer_state": "AL", "orders": 393, "late_rate": 0.2112, "avg_transit": 20.9002, "avg_promised": 33.2519}, {"customer_state": "MA", "orders": 704, "late_rate": 0.1776, "avg_transit": 18.0367, "avg_promised": 31.1349}, {"customer_state": "SE", "orders": 333, "late_rate": 0.1532, "avg_transit": 17.9985, "avg_promised": 31.5045}, {"customer_state": "PI", "orders": 469, "late_rate": 0.1407, "avg_transit": 16.3684, "avg_promised": 30.7079}, {"customer_state": "CE", "orders": 1259, "late_rate": 0.1398, "avg_transit": 18.0286, "avg_promised": 32.0334}, {"customer_state": "RR", "orders": 40, "late_rate": 0.125, "avg_transit": 26.0258, "avg_promised": 47.0}, {"customer_state": "RJ", "orders": 12210, "late_rate": 0.1222, "avg_transit": 12.0533, "avg_promised": 26.9692}, {"customer_state": "BA", "orders": 3210, "late_rate": 0.1218, "avg_transit": 16.0566, "avg_promised": 30.0754}, {"customer_state": "PA", "orders": 936, "late_rate": 0.1111, "avg_transit": 20.3016, "avg_promised": 37.8152}, {"customer_state": "ES", "orders": 1968, "late_rate": 0.1082, "avg_transit": 12.4331, "avg_promised": 26.2383}, {"customer_state": "PB", "orders": 509, "late_rate": 0.1041, "avg_transit": 16.9946, "avg_promised": 33.7485}, {"customer_state": "TO", "orders": 270, "late_rate": 0.1, "avg_transit": 14.3456, "avg_promised": 29.8185}, {"customer_state": "MS", "orders": 696, "late_rate": 0.0977, "avg_transit": 12.4801, "avg_promised": 26.6293}, {"customer_state": "PE", "orders": 1573, "late_rate": 0.0973, "avg_transit": 15.219, "avg_promised": 31.7114}, {"customer_state": "RN", "orders": 467, "late_rate": 0.0942, "avg_transit": 15.6904, "avg_promised": 32.8994}, {"customer_state": "SC", "orders": 3492, "late_rate": 0.0833, "avg_transit": 11.6852, "avg_promised": 26.4147}, {"customer_state": "GO", "orders": 1921, "late_rate": 0.0656, "avg_transit": 12.4693, "avg_promised": 27.7673}, {"customer_state": "RS", "orders": 5260, "late_rate": 0.0618, "avg_transit": 12.1339, "avg_promised": 29.1684}, {"customer_state": "MT", "orders": 871, "late_rate": 0.0608, "avg_transit": 14.9854, "avg_promised": 32.3823}, {"customer_state": "DF", "orders": 2041, "late_rate": 0.0578, "avg_transit": 9.857, "avg_promised": 24.9716}, {"customer_state": "MG", "orders": 11186, "late_rate": 0.0462, "avg_transit": 8.8099, "avg_promised": 25.2074}, {"customer_state": "SP", "orders": 39902, "late_rate": 0.0454, "avg_transit": 5.6141, "avg_promised": 19.7791}, {"customer_state": "PR", "orders": 4842, "late_rate": 0.0411, "avg_transit": 8.8248, "avg_promised": 25.2755}, {"customer_state": "AC", "orders": 77, "late_rate": 0.039, "avg_transit": 17.6123, "avg_promised": 41.5455}, {"customer_state": "AP", "orders": 67, "late_rate": 0.0299, "avg_transit": 23.6634, "avg_promised": 46.8657}, {"customer_state": "RO", "orders": 242, "late_rate": 0.0289, "avg_transit": 16.5579, "avg_promised": 39.4132}, {"customer_state": "AM", "orders": 144, "late_rate": 0.0278, "avg_transit": 23.5085, "avg_promised": 45.9444}], "route": [{"same_state": "Interstate", "orders": 60911, "late_rate": 0.0813, "avg_transit": 11.9121, "avg_lead_time": 15.2165}, {"same_state": "Same state", "orders": 34171, "late_rate": 0.0456, "avg_transit": 4.8223, "avg_lead_time": 7.986}], "payment": [{"payment_type": "credit_card", "orders": 71814, "avg_approval_hours": 3.88, "median_approval_hours": 0.27}, {"payment_type": "boleto", "orders": 18888, "avg_approval_hours": 32.17, "median_approval_hours": 28.8}, {"payment_type": "voucher", "orders": 2940, "avg_approval_hours": 7.17, "median_approval_hours": 0.28}, {"payment_type": "debit_card", "orders": 1439, "avg_approval_hours": 6.87, "median_approval_hours": 0.8}], "categories": [{"category": "bed_bath_table", "orders": 9043, "late_rate": 0.0757, "avg_handling": 2.8191}, {"category": "health_beauty", "orders": 8462, "late_rate": 0.0763, "avg_handling": 2.6862}, {"category": "sports_leisure", "orders": 7410, "late_rate": 0.0665, "avg_handling": 2.3833}, {"category": "computers_accessories", "orders": 6425, "late_rate": 0.0647, "avg_handling": 3.1697}, {"category": "furniture_decor", "orders": 6112, "late_rate": 0.073, "avg_handling": 3.3065}, {"category": "housewares", "orders": 5575, "late_rate": 0.0551, "avg_handling": 2.7314}, {"category": "watches_gifts", "orders": 5380, "late_rate": 0.0751, "avg_handling": 2.5322}, {"category": "telephony", "orders": 4024, "late_rate": 0.0721, "avg_handling": 3.0415}, {"category": "toys", "orders": 3733, "late_rate": 0.0643, "avg_handling": 2.4816}, {"category": "auto", "orders": 3731, "late_rate": 0.0742, "avg_handling": 2.5371}, {"category": "cool_stuff", "orders": 3490, "late_rate": 0.0593, "avg_handling": 2.4864}, {"category": "garden_tools", "orders": 3353, "late_rate": 0.0668, "avg_handling": 2.6576}, {"category": "perfumery", "orders": 3025, "late_rate": 0.0664, "avg_handling": 2.6151}, {"category": "baby", "orders": 2723, "late_rate": 0.0819, "avg_handling": 3.002}, {"category": "electronics", "orders": 2473, "late_rate": 0.0776, "avg_handling": 2.344}, {"category": "stationery", "orders": 2213, "late_rate": 0.0669, "avg_handling": 2.7561}, {"category": "fashion_bags_accessories", "orders": 1789, "late_rate": 0.0565, "avg_handling": 2.2081}, {"category": "pet_shop", "orders": 1654, "late_rate": 0.0514, "avg_handling": 2.8721}, {"category": "unknown", "orders": 1348, "late_rate": 0.072, "avg_handling": 3.2258}, {"category": "office_furniture", "orders": 1245, "late_rate": 0.0811, "avg_handling": 9.9532}, {"category": "consoles_games", "orders": 1000, "late_rate": 0.062, "avg_handling": 3.6335}]};
+const K = D.kpi;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { blue: css('--blue'), orange: css('--orange'), b1: css('--b1'), b3: css('--b3'), ink2: css('--ink2'), grid: css('--grid') };
+const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+const num = v => Math.round(v).toLocaleString('en-US');
+const fix = (v, d = 1) => Number(v).toFixed(d);
+
+document.getElementById('scope').textContent =
+  `Olist Brazilian e-commerce marketplace | ${num(K.orders)} delivered orders | ${K.date_from} to ${K.date_to}`;
+
+const tiles = [
+  ['Delivered orders', num(K.orders), `${num(K.sellers)} sellers`],
+  ['On-time rate', pct(K.on_time_rate), `${num(K.late_orders)} late orders`],
+  ['Avg lead time', fix(K.avg_lead_time_days) + ' d', `median ${fix(K.median_lead_time_days)} d`],
+  ['Carrier transit share', pct(K.transit_share_of_lead_time, 0), `${fix(K.avg_transit_days)} of ${fix(K.avg_lead_time_days)} days`],
+  ['Seller missed deadline', pct(K.seller_missed_deadline_rate), 'of all orders', true],
+  ['Review: on time', fix(K.avg_review_on_time, 2), 'average stars'],
+  ['Review: late', fix(K.avg_review_late, 2), `${pct(K.low_review_share_late, 0)} give 1–2 stars`, true],
+];
+const tileBox = document.getElementById('tiles');
+tiles.forEach(([l, v, n, bad]) => {
+  const t = document.createElement('div'); t.className = 'tile';
+  const a = document.createElement('div'); a.className = 'label'; a.textContent = l;
+  const b = document.createElement('div'); b.className = 'value' + (bad ? ' bad' : ''); b.textContent = v;
+  const c = document.createElement('div'); c.className = 'note'; c.textContent = n;
+  t.append(a, b, c); tileBox.append(t);
+});
+
+const st = Object.fromEntries(D.stages.map(r => [r.group, r]));
+const findings = [
+  ['Transit is the bottleneck.', `Carrier transit is ${pct(K.transit_share_of_lead_time, 0)} of lead time. Late orders spend ${fix(st['Late'].carrier_transit_days)} days in transit vs ${fix(st['On time'].carrier_transit_days)} for on-time orders.`],
+  ['Seller deadlines matter.', `When the seller misses the shipping limit, ${pct(K.late_rate_seller_missed)} of orders arrive late vs ${pct(K.late_rate_seller_on_time)} otherwise. The top 10% of sellers account for ${pct(K.top10pct_sellers_share_of_missed, 0)} of missed deadlines.`],
+  ['Lateness costs reviews.', `Late orders average ${fix(K.avg_review_late, 2)} stars vs ${fix(K.avg_review_on_time, 2)}; ${pct(K.low_review_share_late, 0)} of late orders get 1–2 stars.`],
+  ['Peaks break the network.', 'Late rate rose to 12.4% in Nov 2017 (Black Friday) and 19.0% in Mar 2018 as transit times stretched.'],
+  ['Estimates are generic.', `Customers are promised ${fix(K.avg_promised_days, 0)} days on average but orders arrive in ${fix(K.avg_lead_time_days)}; slow routes still miss.`],
+];
+const fl = document.getElementById('findings');
+findings.forEach(([h, t]) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = h + ' '; li.append(b, document.createTextNode(t)); fl.append(li); });
+
+function table(id, head, rows) {
+  const t = document.getElementById(id);
+  const tr = document.createElement('tr');
+  head.forEach(h => { const th = document.createElement('th'); th.textContent = h; tr.append(th); });
+  t.append(tr);
+  rows.forEach(r => { const row = document.createElement('tr'); r.forEach(v => { const td = document.createElement('td'); td.textContent = v; row.append(td); }); t.append(row); });
+}
+
+Chart.defaults.font.family = 'Inter, "Segoe UI", Arial, sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = C.ink2;
+Chart.defaults.borderColor = C.grid;
+Chart.defaults.plugins.tooltip.backgroundColor = '#1f2933';
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.maintainAspectRatio = false;
+const noGridX = { grid: { display: false } };
+
+// Stages
+new Chart(stages, {
+  type: 'bar',
+  data: {
+    labels: ['On time', 'Late'],
+    datasets: [
+      { label: 'Payment approval', data: [st['On time'].approval_days, st['Late'].approval_days], backgroundColor: C.b1 },
+      { label: 'Seller handling', data: [st['On time'].seller_handling_days, st['Late'].seller_handling_days], backgroundColor: C.blue },
+      { label: 'Carrier transit', data: [st['On time'].carrier_transit_days, st['Late'].carrier_transit_days], backgroundColor: C.b3 },
+    ].map(d => ({ ...d, borderColor: '#fff', borderWidth: 2, borderRadius: 3, barThickness: 44 }))
+  },
+  options: {
+    indexAxis: 'y', interaction: { mode: 'index', axis: 'y', intersect: false },
+    scales: { x: { stacked: true, title: { display: true, text: 'Days' } }, y: { stacked: true, grid: { display: false } } },
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
+      tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fix(c.raw)} days`, footer: items => 'Total: ' + fix(items.reduce((s, i) => s + i.raw, 0)) + ' days' } } }
+  }
+});
+table('t-stages', ['Group', 'Orders', 'Approval', 'Handling', 'Transit', 'Total', 'Promised'],
+  D.stages.map(r => [r.group, num(r.orders), fix(r.approval_days, 2), fix(r.seller_handling_days, 2), fix(r.carrier_transit_days, 2), fix(r.total_lead_time_days, 2), fix(r.promised_days, 1)]));
+
+// Monthly
+const mLabels = D.monthly.map(r => { const [y, m] = r.purchase_month.split('-'); return new Date(+y, +m - 1).toLocaleString('en-GB', { month: 'short', year: '2-digit' }); });
+new Chart(monthly, {
+  type: 'line',
+  data: { labels: mLabels, datasets: [
+    { label: 'Late rate', data: D.monthly.map(r => r.late_rate * 100), borderColor: C.orange, backgroundColor: C.orange, borderWidth: 2, pointRadius: 3, pointHoverRadius: 6, tension: 0 },
+    { label: 'Overall average', data: D.monthly.map(() => K.late_rate * 100), borderColor: C.ink2, borderDash: [5, 4], borderWidth: 1, pointRadius: 0, pointHoverRadius: 0 },
+  ] },
+  options: { interaction: { mode: 'index', intersect: false },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } }, x: noGridX },
+    plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 18, boxHeight: 2 } },
+      tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fix(c.raw)}%`, afterBody: it => 'Orders: ' + num(D.monthly[it[0].dataIndex].orders) } } } }
+});
+new Chart(volume, {
+  type: 'bar',
+  data: { labels: mLabels, datasets: [{ label: 'Orders', data: D.monthly.map(r => r.orders), backgroundColor: C.blue, borderRadius: 3 }] },
+  options: { scales: { x: noGridX, y: { ticks: { callback: v => v ? (v / 1000) + 'k' : '0' } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Orders: ' + num(c.raw) } } } }
+});
+table('t-monthly', ['Month', 'Orders', 'Late rate', 'Avg lead time', 'Avg handling', 'Avg transit'],
+  D.monthly.map((r, i) => [mLabels[i], num(r.orders), pct(r.late_rate), fix(r.avg_lead_time), fix(r.avg_handling), fix(r.avg_transit)]));
+
+// Seller
+const so = D.seller.find(r => r.seller_dispatch === 'On time'), sm = D.seller.find(r => r.seller_dispatch === 'Missed deadline');
+new Chart(seller, {
+  type: 'bar',
+  data: { labels: ['Shipped on time', 'Missed deadline'], datasets: [{ data: [so.late_rate * 100, sm.late_rate * 100], backgroundColor: [C.blue, C.orange], borderRadius: 4, barThickness: 56 }] },
+  options: { scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } }, x: noGridX },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` Delivered late: ${fix(c.raw)}%` } } } }
+});
+table('t-seller', ['Seller dispatch', 'Orders', 'Late rate', 'Avg review'], D.seller.map(r => [r.seller_dispatch, num(r.orders), pct(r.late_rate), fix(r.avg_review, 2)]));
+
+// Reviews
+new Chart(reviews, {
+  type: 'bar',
+  data: { labels: D.reviews.map(r => r.days_late_band), datasets: [{ data: D.reviews.map(r => r.avg_review), backgroundColor: D.reviews.map((r, i) => i ? C.orange : C.blue), borderRadius: 4, barThickness: 48 }] },
+  options: { scales: { y: { min: 0, max: 5 }, x: noGridX },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` Average review: ${fix(c.raw, 2)}`, afterLabel: c => ` 1–2 star share: ${pct(D.reviews[c.dataIndex].low_review_share, 0)}` } } } }
+});
+table('t-reviews', ['Days late', 'Orders', 'Avg review', '1–2 star share'], D.reviews.map(r => [r.days_late_band, num(r.orders), fix(r.avg_review, 2), pct(r.low_review_share, 0)]));
+
+// States
+const big = D.states.filter(r => r.orders >= 1000).sort((a, b) => b.late_rate - a.late_rate);
+new Chart(states, {
+  type: 'bar',
+  data: { labels: big.map(r => r.customer_state), datasets: [{ data: big.map(r => r.late_rate * 100), backgroundColor: big.map(r => r.late_rate > K.late_rate ? C.orange : C.blue), borderRadius: 3, barThickness: 16 }] },
+  options: { indexAxis: 'y', scales: { x: { ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` Late: ${fix(c.raw)}%`, afterLabel: c => ` Orders: ${num(big[c.dataIndex].orders)}\n Avg transit: ${fix(big[c.dataIndex].avg_transit)} days` } } } }
+});
+table('t-states', ['State', 'Orders', 'Late rate', 'Avg transit', 'Avg promised'], D.states.map(r => [r.customer_state, num(r.orders), pct(r.late_rate), fix(r.avg_transit), fix(r.avg_promised)]));
+
+// Route
+new Chart(route, {
+  type: 'bar',
+  data: { labels: D.route.map(r => r.same_state), datasets: [{ label: 'Avg transit (days)', data: D.route.map(r => r.avg_transit), backgroundColor: C.blue, borderRadius: 3, barThickness: 26 }] },
+  options: { indexAxis: 'y', scales: { x: { title: { display: true, text: 'Average carrier transit (days)' } }, y: { grid: { display: false } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` Transit: ${fix(c.raw)} days`, afterLabel: c => ` Late rate: ${pct(D.route[c.dataIndex].late_rate)}` } } } }
+});
+table('t-route', ['Route', 'Orders', 'Late rate', 'Avg transit', 'Avg lead time'], D.route.map(r => [r.same_state, num(r.orders), pct(r.late_rate), fix(r.avg_transit), fix(r.avg_lead_time)]));
+
+// Payment
+new Chart(payment, {
+  type: 'bar',
+  data: { labels: D.payment.map(r => r.payment_type.replace('_', ' ')), datasets: [{ data: D.payment.map(r => r.avg_approval_hours), backgroundColor: D.payment.map(r => r.payment_type === 'boleto' ? C.orange : C.blue), borderRadius: 3, barThickness: 22 }] },
+  options: { indexAxis: 'y', scales: { x: { title: { display: true, text: 'Average hours to approval' } }, y: { grid: { display: false } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${fix(c.raw)} hours`, afterLabel: c => ` Orders: ${num(D.payment[c.dataIndex].orders)}` } } } }
+});
+table('t-payment', ['Payment type', 'Orders', 'Avg hours', 'Median hours'], D.payment.map(r => [r.payment_type, num(r.orders), fix(r.avg_approval_hours), fix(r.median_approval_hours)]));
+</script>
+</body>
+</html>

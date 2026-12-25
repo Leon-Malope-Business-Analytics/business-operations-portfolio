@@ -1,77 +1,112 @@
-# Procurement KPI Analysis
+# Order Fulfilment Process Improvement: Olist E-Commerce
 
-An Excel analysis of 777 purchase orders across five suppliers. It asks whether negotiated savings still look good once product quality and compliance are taken into account.
+> Where does an online marketplace lose time between "order placed" and "order delivered", and what should it fix first?
+> A business process improvement case study built on \*\*95,082 real orders\*\* from Brazil's Olist marketplace.
 
-!\[Procurement KPI dashboard](images/dashboard.png)
 
-## Main findings
 
-1. **Delta Logistics' defects outweigh its savings.** Its defect rate is 14.9%, against 6.8% overall. On received orders with a defect count, it saved 436k, but the defective units were worth 828k. The rate is 14% to 15% in every category, so product mix does not explain it.
-2. **Beta Supplies roughly breaks even.** It has the best savings rate (8.4%), but its defective units (564k) are worth slightly more than the savings on the same orders (531k).
-3. **Delta Logistics also has the most non-compliant spend.** It accounts for 2.85M of 6.47M, or 44%. Only 61% of its orders are compliant.
-4. **Savings alone do not separate the suppliers.** Savings rates range only from 7.7% to 8.4%.
-5. **66 pending orders look out of date.** They were placed before 1 July 2023 and are worth 4.73M.
+## The business problem
+
+Olist connects small sellers to Brazil's largest online marketplaces and ships through logistics partners. Each order shows the customer an estimated delivery date. When that promise is broken, customers leave poor public reviews, which damages future sales.
+
+**Questions answered**
+
+1. How long does each stage of the order-to-delivery process take?
+2. Which stage drives late deliveries?
+3. Does lateness affect customer reviews, and by how much?
+4. Where are delays concentrated: which sellers, regions and months?
+5. What should change, and how would management know it worked?
+
+## Key findings
+
+|#|Finding|Evidence|
+|-|-|-|
+|1|**Carrier transit is the bottleneck**|Transit is **74%** of the 12.6-day average lead time. Late orders spend **27.9 days** in transit vs **8.0** for on-time orders (3.5×).|
+|2|**Missed seller deadlines are an early warning**|9.1% of orders reached the carrier after the seller's shipping limit. They were late **20.9%** of the time vs **5.4%** (3.8×). The top 10% of sellers cause **77%** of missed deadlines.|
+|3|**Lateness costs reviews**|Late orders average **2.27 stars** vs **4.29**. Just 1–3 days late already drops the score to 3.29; **62%** of late orders get 1–2 stars.|
+|4|**Peaks break the carrier network**|Late rate hit **12.4%** in Nov 2017 (Black Friday) and **19.0%** in Mar 2018, when transit stretched to 13 days while seller handling stayed near 3.|
+|5|**Distance and destination matter**|Interstate orders: 8.1% late vs 4.6% within a state. Rio de Janeiro (12,210 orders, 12.2% late) and North-East states (up to 21%) run well above average.|
+
+**Ruled out:** product category (all large categories sit between 5.1% and 8.2% late) and payment approval (under half a day on average) are not main drivers.
+
+> These are associations in historical data, not proof of cause. The recommendations below are designed to be tested.
+
+|Where the time goes|Seller deadlines|
+|-|-|
+|!\[Stage breakdown](images/chart\_stage\_breakdown.png)|!\[Seller deadline](images/chart\_seller\_deadline.png)|
+|**Reviews**|**Monthly trend**|
+|!\[Reviews](images/chart\_reviews\_by\_lateness.png)|!\[Monthly](images/chart\_monthly\_late\_rate.png)|
+
+## Process maps
+
+**Current process (AS-IS)**, reconstructed from the order timestamps. The orange notes show the evidence for each friction point.
+
+!\[AS-IS process](images/process\_as\_is.png)
+
+**Proposed process (TO-BE).** Blue boxes are new or changed steps, and each one has a KPI to track in a pilot.
+
+!\[TO-BE process](images/process\_to\_be.png)
 
 ## Recommendations
 
-* Start a corrective action plan with Delta Logistics, and hold new volume until its defect rate improves.
-* Review quality with Beta Supplies before accepting its price advantage as a real saving.
-* Find out why Delta Logistics, Beta Supplies and Gamma Co orders are marked non-compliant.
-* Check each old pending order and close, chase or cancel it.
-* Record the promised delivery date, the quantity received and any supplier credits, so on-time delivery and the true cost of defects can be measured.
+|Priority|Action|Owner (example)|KPI|Baseline|
+|-|-|-|-|-|
+|High|Seller deadline alert 24 h before the shipping limit + monthly scorecard; review sellers above 3× the average missed rate|Seller Ops|Missed-deadline rate|9.1%|
+|High|Weekly carrier transit tracking by route; reallocate or renegotiate the slowest routes (RJ, North-East)|Logistics|Avg transit days|9.4|
+|High|Proactive delay message with a new date when transit runs over|Customer Service|Avg review, late orders|2.27|
+|Medium|Peak-season capacity plan agreed with carriers six weeks ahead|Logistics|Peak-month late rate|19.0%|
+|Medium|Route-based delivery estimates from historical transit times|Data / Product|Late delivery rate|6.8%|
+|Low|Automatic boleto (bank slip) payment reminder after 12 hours|Payments|Boleto approval hours|32|
 
-## Files
 
-|Path|Contents|
+
+### The Excel workbook
+
+All **95,082 orders** are in the workbook, and every number is a live formula (about 950,000 of them, with no errors).
+
+|Sheet|What it shows|
 |-|-|
-|`excel/procurement\_kpi\_analysis.xlsx`|Workbook with a dashboard, supplier scorecard, category analysis, monthly trend, data checks and adjustable assumptions|
-|`report/project\_report.pdf`|Two-page summary of the findings|
-|`data/raw/procurement\_kpi\_raw.csv`|Original dataset, unchanged|
-|`data/cleaned/procurement\_kpi\_cleaned.csv`|Cleaned dataset with calculated columns and quality flags|
-|`data/data\_dictionary.md`|Meaning of every column|
+|`Start\_Here`|Business problem, definitions, how to use the workbook|
+|`Dashboard`|KPI tiles and five charts linked to the analysis|
+|`Orders\_Data`|Excel Table of all orders; stage durations and flags are formulas, e.g. `=E2-D2` for transit, `=IF(INT(E2)>F2,"Late","On time")`|
+|`Analysis`|KPIs and breakdowns built with `COUNTIFS`, `AVERAGEIFS`, `MEDIAN`: stages, seller deadlines, reviews, months, states, routes, payment, categories|
+|`Seller\_Scorecard`|The 25 sellers with the most missed dispatch deadlines, with conditional formatting for review candidates|
+|`Process\_Maps`|AS-IS and TO-BE steps with the data evidence for each (live-linked text)|
+|`Improvement\_Plan`|Actions, owners, KPIs, baselines linked to `Analysis`, target cells to agree, status drop-downs|
+|`Data\_Dictionary`|Every column and the data-cleaning log|
 
-## Excel formulas shown
 
-* `SUMIFS`, `COUNTIFS`, `AVERAGEIFS`, `INDEX`/`MATCH`, `IFERROR` and `SUMPRODUCT`
-* Excel Tables, drop-down lists, conditional formatting and native charts
-* An assumptions sheet that drives every KPI
-* Data quality checks and reconciliation checks
 
-## KPI definitions
+## Method
 
-|KPI|Calculation|Orders used|
-|-|-|-|
-|Negotiated spend|Quantity × negotiated price|All except cancelled|
-|Savings %|(List value − negotiated spend) ÷ list value|All except cancelled|
-|Compliant orders %|Orders marked "Yes" ÷ orders|All except cancelled|
-|Defect rate|Defective units ÷ units ordered|Delivered or partially delivered, with a defect count|
-|Value of defective units|Defective units × negotiated price|Same as defect rate|
-|Lead time|Delivery date − order date|Delivered or partially delivered, with a valid delivery date|
+1. **Collect:** downloaded the [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) from Kaggle (9 CSV tables, 99,441 orders).
+2. **Clean:** joined orders, items, payments, reviews, customers, sellers and product categories into one row per order. Kept delivered orders with all five timestamps present and in a valid sequence (95,082).
+3. **Measure:** calculated payment approval, seller handling, carrier transit and total lead time; flagged late deliveries and missed seller deadlines.
+4. **Diagnose:** compared late and on-time orders by stage, seller, route, state, month, category, payment type and review score.
+5. **Redesign:** mapped the current process from the timestamps, marked friction points with evidence, and designed a TO-BE process.
+6. **Plan:** turned the findings into prioritised actions, each with an owner, a KPI, a baseline and a pilot design.
+7. **Check:** rebuilt every metric with Excel formulas and confirmed it matched the Python results.
 
-## Data cleaning
+**Definitions**
 
-|Issue|Rows|Treatment|
-|-|-:|-|
-|Missing delivery date|87|Kept, but left out of lead time|
-|Missing defect count|136|Kept, but left out of the defect rate; not treated as zero|
-|Delivered before it was ordered|1|Kept, with lead time left blank|
-|Quantity of exactly 5,000|6|Kept; can be excluded on the `Assumptions` sheet|
-|Duplicate PO numbers|0|None found|
-
-Excluding the 5,000-unit orders changes the savings rate by less than 0.1 percentage points and does not change the findings.
+* **Late:** delivered to the customer after the estimated delivery date shown at purchase.
+* **Missed seller deadline:** handed to the carrier after the item's `shipping\_limit\_date`.
+* **Lead time:** purchase timestamp to customer delivery timestamp, in days.
 
 ## Limitations
 
-* The dataset page describes the data as real and anonymised. Some patterns, such as six consecutive orders of exactly 5,000 units, suggest that at least part of it is simulated. Treat the results as a portfolio exercise.
-* The source does not state a currency, so none is shown.
-* There is no promised delivery date. The 14-day lead time limit is an assumption, not a measure of on-time delivery.
-* There are no item descriptions, so suppliers' prices cannot be compared like for like.
-* The value of defective units is an exposure, not a confirmed loss. Refunds and replacements are not recorded.
-* Partially delivered orders show the quantity ordered, not the quantity received.
+* Timestamps show when each stage *ended*, not *why* it took long. Findings are associations.
+* The data covers 2016–2018. Carriers, payment methods (such as instant payments) and the seller mix have changed since.
+* Carrier identity isn't in the data, so performance by carrier can't be measured yet.
+* 1,373 delivered orders with out-of-sequence timestamps were excluded.
 
-```
+## Data source and licence
 
-## Data source
+* **Data:** Olist, *Brazilian E-Commerce Public Dataset by Olist*, [Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The processed data and the data-based outputs in this repository (workbook, charts, report, deck, dashboard) are shared under the same licence.
+* This is an independent portfolio project, not affiliated with or endorsed by Olist.
 
-[Procurement KPI Analysis Dataset](https://www.kaggle.com/datasets/shahriarkabir/procurement-kpi-analysis-dataset) by Shahriar Kabir on Kaggle, licensed CC0 (public domain).
+## Author
+
+**Leon Malope**, 
+leonmoagimalope@gmail.com
 
