@@ -1,85 +1,77 @@
-# Inventory and Demand Analysis
+# Procurement KPI Analysis
 
-An Excel analysis of why a five-store retailer sells out of some products while others pile up, with a reorder model tested on 90 days of data.
-**Main result:** reorder points based on each item's supplier lead time cut sold-out days from **11.5% to 1.6%** in the test, with 8% more stock and 2% more orders.
+An Excel analysis of 777 purchase orders across five suppliers. It asks whether negotiated savings still look good once product quality and compliance are taken into account.
 
-## The business problem
+!\[Procurement KPI dashboard](images/dashboard.png)
 
-The retailer runs out of popular products and holds excess stock of slow-moving ones. The project answers four questions:
+## Main findings
 
-1. Which products sell fastest and slowest?
-2. Which items sell out, and why?
-3. When should each store reorder each product, and how much?
-4. Would that have worked better than what the retailer did?
-
-## Findings
-
-* **Stockouts cost an estimated 6.0% of customer need.** Items were sold out on 11.4% of days, about 430,905 lost units.
-* **Popularity is not the cause.** The best-selling products were sold out on 10.3% of days, the slowest on 13.4%. The best seller sells only 37% more than the weakest.
-* **Lead time is the pattern.** Items that arrive in one day were sold out on 23.2% of days. Items that take four days were sold out on 4.0%.
-* **Stock is in the wrong place.** One-day items hold 1.6 days of cover and account for half of all lost units. Four-day items hold 5.4 days.
-
-## Test results
-
-Reorder levels were set with earlier data, then tested on the last 90 days (2 November 2023 to 30 January 2024).
-
-|Measure|Retailer|Reorder model|Change|
-|-|-:|-:|-:|
-|Sold-out days|11.5%|1.6%|−86%|
-|Lost units|50,673|5,499|−89%|
-|Average stock per item|298|323|+8%|
-|Orders placed|3,398|3,458|+2%|
+1. **Delta Logistics' defects outweigh its savings.** Its defect rate is 14.9%, against 6.8% overall. On received orders with a defect count, it saved 436k, but the defective units were worth 828k. The rate is 14% to 15% in every category, so product mix does not explain it.
+2. **Beta Supplies roughly breaks even.** It has the best savings rate (8.4%), but its defective units (564k) are worth slightly more than the savings on the same orders (531k).
+3. **Delta Logistics also has the most non-compliant spend.** It accounts for 2.85M of 6.47M, or 44%. Only 61% of its orders are compliant.
+4. **Savings alone do not separate the suppliers.** Savings rates range only from 7.7% to 8.4%.
+5. **66 pending orders look out of date.** They were placed before 1 July 2023 and are worth 4.73M.
 
 ## Recommendations
 
-1. Fix the 29 one-day items first. They cause half of the lost units.
-2. Pause orders for the 14 items above their maximum level. Ten of them have a four-day lead time.
-3. Order the 64 items at or below their reorder point: 18,373 units at closing on 30 January 2024.
-4. Recalculate reorder points monthly, and at once when demand shifts. Customer need was 38% lower on epidemic days.
+* Start a corrective action plan with Delta Logistics, and hold new volume until its defect rate improves.
+* Review quality with Beta Supplies before accepting its price advantage as a real saving.
+* Find out why Delta Logistics, Beta Supplies and Gamma Co orders are marked non-compliant.
+* Check each old pending order and close, chase or cancel it.
+* Record the promised delivery date, the quantity received and any supplier credits, so on-time delivery and the true cost of defects can be measured.
 
 ## Files
 
-|File|Contents|
+|Path|Contents|
 |-|-|
-|[Inventory\_Demand\_Analysis.xlsx](Inventory_Demand_Analysis.xlsx)|Analysis, reorder model, test and interactive dashboard|
-|[data/sales\_data.csv](data/sales_data.csv)|Source data: 76,000 rows, 16 columns|
-|[data/data\_dictionary.md](data/data_dictionary.md)|Meaning of every column and measure|
-|[dashboard/dashboard.png](dashboard/dashboard.png)|Picture of the dashboard|
-|[report/](report/)|Short report as PDF and Word|
+|`excel/procurement\_kpi\_analysis.xlsx`|Workbook with a dashboard, supplier scorecard, category analysis, monthly trend, data checks and adjustable assumptions|
+|`report/project\_report.pdf`|Two-page summary of the findings|
+|`data/raw/procurement\_kpi\_raw.csv`|Original dataset, unchanged|
+|`data/cleaned/procurement\_kpi\_cleaned.csv`|Cleaned dataset with calculated columns and quality flags|
+|`data/data\_dictionary.md`|Meaning of every column|
 
-To use the workbook, download it and open it in Excel. Choose a store in the yellow cell on **Dashboard**, or change the yellow inputs on **Assumptions**. Recalculation can take up to a minute.
+## Excel formulas shown
 
-## Method
+* `SUMIFS`, `COUNTIFS`, `AVERAGEIFS`, `INDEX`/`MATCH`, `IFERROR` and `SUMPRODUCT`
+* Excel Tables, drop-down lists, conditional formatting and native charts
+* An assumptions sheet that drives every KPI
+* Data quality checks and reconciliation checks
 
-|Step|Main Excel functions|
-|-|-|
-|Check the data and reconcile totals|COUNT, COUNTIF, SUMPRODUCT|
-|Measure lead time by matching each order to the day its units arrive|SUMPRODUCT, MATCH|
-|Analyse months, products and items|SUMIFS, AVERAGEIFS, RANK, EDATE|
-|Test what explains sold-out days|AVERAGEIF, CORREL|
-|Set reorder points|STDEV, NORMSINV, SQRT, ROUNDUP|
-|Simulate 90 days of ordering|MIN, IF, CHOOSE|
-|Build the dashboard|INDEX, MATCH, LARGE, data validation, charts|
+## KPI definitions
 
-**Reorder point** = average daily need × lead time + safety stock
+|KPI|Calculation|Orders used|
+|-|-|-|
+|Negotiated spend|Quantity × negotiated price|All except cancelled|
+|Savings %|(List value − negotiated spend) ÷ list value|All except cancelled|
+|Compliant orders %|Orders marked "Yes" ÷ orders|All except cancelled|
+|Defect rate|Defective units ÷ units ordered|Delivered or partially delivered, with a defect count|
+|Value of defective units|Defective units × negotiated price|Same as defect rate|
+|Lead time|Delivery date − order date|Delivered or partially delivered, with a valid delivery date|
 
-**Safety stock** = Z-score × standard deviation of daily need × √lead time
+## Data cleaning
 
-**Maximum level** = reorder point + average daily need × order cycle
+|Issue|Rows|Treatment|
+|-|-:|-|
+|Missing delivery date|87|Kept, but left out of lead time|
+|Missing defect count|136|Kept, but left out of the defect rate; not treated as zero|
+|Delivered before it was ordered|1|Kept, with lead time left blank|
+|Quantity of exactly 5,000|6|Kept; can be excluded on the `Assumptions` sheet|
+|Duplicate PO numbers|0|None found|
 
-The model uses a 95% service level and a 2-day order cycle. Both are planning choices. Results for other settings are on the Backtest sheet.
+Excluding the 5,000-unit orders changes the savings rate by less than 0.1 percentage points and does not change the findings.
 
-Lead time is not a column in the dataset. It was worked out from the stock movements, and one fixed lead time per item explains the arrival of every order tested.
+## Limitations
 
-## Limits
+* The dataset page describes the data as real and anonymised. Some patterns, such as six consecutive orders of exactly 5,000 units, suggest that at least part of it is simulated. Treat the results as a portfolio exercise.
+* The source does not state a currency, so none is shown.
+* There is no promised delivery date. The 14-day lead time limit is an assumption, not a measure of on-time delivery.
+* There are no item descriptions, so suppliers' prices cannot be compared like for like.
+* The value of defective units is an exposure, not a confirmed loss. Refunds and replacements are not recorded.
+* Partially delivered orders show the quantity ordered, not the quantity received.
 
-* The data is synthetic, so the figures do not describe a real retailer.
-* Lost units rely on the dataset's demand estimate. It is used only on sold-out days, because on many other days it is above sales even though stock was left.
-* The test assumes suppliers deliver in full and on time.
-* Product costs, storage limits and minimum order sizes are not in the data.
-* The best of three simple monthly forecasts was still wrong by 14% on average.
+```
 
 ## Data source
 
-[Retail Store Inventory and Demand Forecasting](https://www.kaggle.com/datasets/atomicd/retail-store-inventory-and-demand-forecasting) by `atomicd` on Kaggle. See the Kaggle page for the licence.
+[Procurement KPI Analysis Dataset](https://www.kaggle.com/datasets/shahriarkabir/procurement-kpi-analysis-dataset) by Shahriar Kabir on Kaggle, licensed CC0 (public domain).
 
