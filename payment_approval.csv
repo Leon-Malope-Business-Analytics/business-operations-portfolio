@@ -1,5 +1,0 @@
-payment_type,orders,avg_approval_hours,median_approval_hours
-credit_card,71814,3.88,0.27
-boleto,18888,32.17,28.8
-voucher,2940,7.17,0.28
-debit_card,1439,6.87,0.8
