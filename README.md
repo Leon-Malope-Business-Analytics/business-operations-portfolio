@@ -1,84 +1,85 @@
-# Operations reporting and SLA tracker
+# Inventory and Demand Analysis
 
-An Excel workbook that shows which support tickets are overdue, who owns them and where service targets are being missed. It uses 2,330 tickets from 2023.
+An Excel analysis of why a five-store retailer sells out of some products while others pile up, with a reorder model tested on 90 days of data.
+**Main result:** reorder points based on each item's supplier lead time cut sold-out days from **11.5% to 1.6%** in the test, with 8% more stock and 2% more orders.
 
-## The problem
+## The business problem
 
-Managers could not see which work was late, who was responsible for it or which service level agreement (SLA) targets were being missed.
+The retailer runs out of popular products and holds excess stock of slow-moving ones. The project answers four questions:
 
-## Key findings
+1. Which products sell fastest and slowest?
+2. Which items sell out, and why?
+3. When should each store reorder each product, and how much?
+4. Would that have worked better than what the retailer did?
 
-Position at 31 December 2023:
+## Findings
 
-|Measure|Result|
-|-|-|
-|Tickets finished|1,908 of 2,330 (81.9%)|
-|Resolution deadlines met|66.4% (target 85%)|
-|First response deadlines met|87.3%|
-|Overdue tickets|420, of which 70 are high priority|
+* **Stockouts cost an estimated 6.0% of customer need.** Items were sold out on 11.4% of days, about 430,905 lost units.
+* **Popularity is not the cause.** The best-selling products were sold out on 10.3% of days, the slowest on 13.4%. The best seller sells only 37% more than the weakest.
+* **Lead time is the pattern.** Items that arrive in one day were sold out on 23.2% of days. Items that take four days were sold out on 4.0%.
+* **Stock is in the wrong place.** One-day items hold 1.6 days of cover and account for half of all lost units. Four-day items hold 5.4 days.
 
-1. **Tickets that go very late are never finished.** No ticket was completed more than 5 days after its deadline. 416 of the 420 overdue tickets are already past that point.
-2. **Performance fell through the year.** Deadlines met dropped from 76% in January to 61% in December, while ticket volumes did not grow.
-3. **Priority makes no difference.** High-priority tickets take 32.5 hours on average and low-priority tickets 32.3, because both get the same deadline.
-4. **Phone is the weakest channel.** It met 76.0% of first response deadlines, against 91.7% for email.
+## Test results
+
+Reorder levels were set with earlier data, then tested on the last 90 days (2 November 2023 to 30 January 2024).
+
+|Measure|Retailer|Reorder model|Change|
+|-|-:|-:|-:|
+|Sold-out days|11.5%|1.6%|−86%|
+|Lost units|50,673|5,499|−89%|
+|Average stock per item|298|323|+8%|
+|Orders placed|3,398|3,458|+2%|
 
 ## Recommendations
 
-1. Review the 235 tickets that are more than 180 days late, then close, reassign or escalate each one.
-2. Escalate any ticket to a team lead when it is two days late.
-3. Set shorter deadlines for high-priority tickets.
-4. Review phone cover at busy times.
+1. Fix the 29 one-day items first. They cause half of the lost units.
+2. Pause orders for the 14 items above their maximum level. Ten of them have a four-day lead time.
+3. Order the 64 items at or below their reorder point: 18,373 units at closing on 30 January 2024.
+4. Recalculate reorder points monthly, and at once when demand shifts. Customer need was 38% lower on epidemic days.
 
-Read the [two-page report](reports/SLA_Performance_Report.pdf) for the full reasoning.
+## Files
 
-## What is in this repository
-
-|Folder|Contents|
+|File|Contents|
 |-|-|
-|[excel](excel)|`Operations\_SLA\_Tracker.xlsx`, the full workbook|
-|[data](data)|The source CSV and a description of its columns|
-|[dashboard](dashboard)|Dashboard and weekly report images, and a dashboard PDF|
-|[reports](reports)|Performance report (Word and PDF) and a weekly report (PDF)|
-|[docs](docs)|Explanation of the main formulas|
+|[Inventory\_Demand\_Analysis.xlsx](Inventory_Demand_Analysis.xlsx)|Analysis, reorder model, test and interactive dashboard|
+|[data/sales\_data.csv](data/sales_data.csv)|Source data: 76,000 rows, 16 columns|
+|[data/data\_dictionary.md](data/data_dictionary.md)|Meaning of every column and measure|
+|[dashboard/dashboard.png](dashboard/dashboard.png)|Picture of the dashboard|
+|[report/](report/)|Short report as PDF and Word|
 
-## The workbook
-
-|Sheet|Purpose|
-|-|-|
-|Dashboard|Headline figures, six charts and the most urgent tickets|
-|Weekly\_Report|One page with key figures, risks and actions|
-|Overdue\_List|The 25 most urgent overdue tickets, ranked by priority, then days overdue|
-|Performance|Results by team, topic, owner, priority and channel, with monthly and weekly trends|
-|Tracker|Every ticket with its owner, deadline, status, overdue flag and SLA result|
-|Settings|Report date, SLA target and lists|
-|Data\_Checks|16 checks on the data and totals|
-|Raw\_Data|The source data, unchanged|
-
-To use it, download the workbook, open it in Excel and change the report date in `Settings`. Every sheet recalculates to show the position on that day.
+To use the workbook, download it and open it in Excel. Choose a store in the yellow cell on **Dashboard**, or change the yellow inputs on **Assumptions**. Recalculation can take up to a minute.
 
 ## Method
 
-* **Overdue:** not finished, and past its deadline at the end of the report date.
-* **Completion rate:** finished tickets / all tickets.
-* **SLA met:** deadlines met / (deadlines met + missed). An open ticket past its deadline counts as missed.
+|Step|Main Excel functions|
+|-|-|
+|Check the data and reconcile totals|COUNT, COUNTIF, SUMPRODUCT|
+|Measure lead time by matching each order to the day its units arrive|SUMPRODUCT, MATCH|
+|Analyse months, products and items|SUMIFS, AVERAGEIFS, RANK, EDATE|
+|Test what explains sold-out days|AVERAGEIF, CORREL|
+|Set reorder points|STDEV, NORMSINV, SQRT, ROUNDUP|
+|Simulate 90 days of ordering|MIN, IF, CHOOSE|
+|Build the dashboard|INDEX, MATCH, LARGE, data validation, charts|
 
-Data issues found and handled:
+**Reorder point** = average daily need × lead time + safety stock
 
-* 68 tickets used a second spelling of one topic. I merged the two.
-* 15 SLA flags in the source disagreed with the recorded times, so I recalculated every SLA result.
-* 2 first responses were recorded before the ticket was created. I left them in, as they do not change the result.
+**Safety stock** = Z-score × standard deviation of daily need × √lead time
+
+**Maximum level** = reorder point + average daily need × order cycle
+
+The model uses a 95% service level and a 2-day order cycle. Both are planning choices. Results for other settings are on the Backtest sheet.
+
+Lead time is not a column in the dataset. It was worked out from the stock movements, and one fixed lead time per item explains the arrival of every order tested.
 
 ## Limits
 
-* The dataset gives no SLA target. The 85% target, action owners and due dates are my assumptions.
-* Some old tickets may have been solved but never closed. The data cannot show this.
-* Deadlines run in calendar hours, including weekends.
-
-## Skills shown
-
-Excel (`COUNTIFS`, `SUMIFS`, `INDEX`/`MATCH`, `SUMPRODUCT`, dates, named ranges, conditional formatting, charts), data checking, KPI reporting and written recommendations.
+* The data is synthetic, so the figures do not describe a real retailer.
+* Lost units rely on the dataset's demand estimate. It is used only on sold-out days, because on many other days it is above sales even though stock was left.
+* The test assumes suppliers deliver in full and on time.
+* Product costs, storage limits and minimum order sizes are not in the data.
+* The best of three simple monthly forecasts was still wrong by 14% on average.
 
 ## Data source
 
-[Technical Support Dataset](https://www.kaggle.com/datasets/suvroo/technical-support-dataset) by suvroo on Kaggle. The dataset stays under the licence shown on its Kaggle page.
+[Retail Store Inventory and Demand Forecasting](https://www.kaggle.com/datasets/atomicd/retail-store-inventory-and-demand-forecasting) by `atomicd` on Kaggle. See the Kaggle page for the licence.
 
