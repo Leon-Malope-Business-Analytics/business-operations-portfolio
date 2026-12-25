@@ -1,4 +1,0 @@
-delivered_late,orders,approval_days,seller_handling_days,carrier_transit_days,total_lead_time_days,promised_days
-Late,6509.0,0.5,5.57,27.88,33.95,23.29
-On time,88573.0,0.39,2.65,8.0,11.05,24.46
-All orders,95082.0,0.4,2.85,9.36,12.62,24.38
