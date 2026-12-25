@@ -1,7 +1,6 @@
 # Inventory and Demand Analysis
 
 An Excel analysis of why a five-store retailer sells out of some products while others pile up, with a reorder model tested on 90 days of data.
-
 **Main result:** reorder points based on each item's supplier lead time cut sold-out days from **11.5% to 1.6%** in the test, with 8% more stock and 2% more orders.
 
 ## The business problem
